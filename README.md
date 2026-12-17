@@ -1,5 +1,15 @@
 # QEMU Benchmarking and Tuning
 
+**Contents:**
+
+* [Configuration](#configuration)
+  * [Host system](#host-system)
+  * [Virtual machines](#virtual-machines)
+  * [Virtual machines locations](#virtual-machines-locations)
+  * [Disabling user-mode ASLR](#disabling-user-mode-aslr)
+* [QEMU Tiny Code Generator (tcg)](#qemu-tiny-code-generator-tcg)
+* [Utility scripts](#utility-scripts)
+
 This project contains a few results of QEMU benchmarking and tuning.
 
 The purpose of the QEMU virtual machines is building and testing the open source software
@@ -14,7 +24,7 @@ and Apple Mac).
 The architecture `s390x` is especially interesting because it is one of the last big-endian
 architectures which is still well-maintained by Linux distros. Other traditionally big-endian
 architectures are mixed architectures and only their little-endian configuration remains
-actively maintained by the main Linux distros. Testing software on a big-ndian architecture
+actively maintained by the main Linux distros. Testing software on a big-endian architecture
 is important to detect potential data serialization issues.
 
 Initially, the execution time on `s390x` is 6 times slower than on `riscv64`, and 15 times
@@ -48,8 +58,8 @@ The installation of Linux on the various virtual machines is beyond the scope of
 this project. My personal experience of these installations are described in the
 following Gists:
 
-- longarch64: https://gist.github.com/lelegard/f77c04f62c65aa54a5b432c254dca3f8
-- riscv64: https://gist.github.com/lelegard/0a3cc342a5194d4bccd006b6eb0fff11
+- longarch64: https://gist.github.com/lelegard/0a3cc342a5194d4bccd006b6eb0fff11
+- riscv64: https://gist.github.com/lelegard/f77c04f62c65aa54a5b432c254dca3f8
 - s390x: https://gist.github.com/lelegard/fff513ca95872b292538b9a9dfb16293
 
 In these tests, we assume that the virtual machines are installed in `$HOME/vm`,
@@ -84,7 +94,7 @@ echo 'kernel.randomize_va_space = 0' >/etc/sysctl.d/90-no-aslr.conf
 sysctl --system
 ~~~
 
-## QEMU Tiny Code Generator (tcg)
+## QEMU tiny code generator (tcg)
 
 In emulated targets, QEMU embeds a just-in-time (jit) compiler which translates
 the instructions of the target in native instructions. In QEMU, this jit compiler
@@ -92,12 +102,11 @@ is named "tiny code generator" (tcg).
 
 By default, the translated code cache is 1 GB on our host. To reduce eviction of
 generated code from the cache, we increase this size to 2 GB. The corresponding
-QEMU option is `-accel tcg,tb-size=2048` (the specified size is in MB). We can
-see the impact using the command `info jit` where the line "gen code size" indicates
-the current/max values of the code cache.
+QEMU option is `-accel tcg,tb-size=2048` (the specified size is in MB).
 
 During execution of the VM, it is possible to view the statistics of the tcg using
-the QEMU monitor command `info jit`.
+the QEMU monitor command `info jit`. We can see the impact of `tb-size` on the line
+"gen code size" which indicates the current/max values of the code cache.
 
 There are several ways to enter the QEMU monitor:
 
@@ -153,12 +162,13 @@ There is no exact documentation for the output of `info jit`. Here is my interpr
 of the various fields, but this may be vague or incorrect.
 
 - Translation buffer state
-  - `gen code size`: used/total bytes of host code currently in the translation buffer,
-    out of its total capacity. When it is full, the whole buffer is flushed.
-  - `TB count`: number of TBs currently in the buffer. A TB is a translated sequence of
+  - `gen code size`: used/total bytes of host code currently in all translation buffers,
+    out of its total capacity. When it is full, the whole buffer is flushed. In the above
+    example, the translated code uses 728 MB for a total of 2 GB (option `tb-size=2048`).
+  - `TB count`: number of TBs currently in the use. A TB is a translated sequence of
     guest instructions, normally ending at a branch or a page boundary.
-  - `TB avg target size`: average size of the guest code covered by one TB, in bytes;
-    max is the largest TB.
+  - `TB avg target size`: average size of the guest code covered by one TB, in bytes.
+    The "max" value is the largest TB.
   - `TB avg host size`: average size of the host code generated per TB, in bytes. The
     expansion ratio is host size divided by guest size: how many host bytes are produced
     per guest byte.
@@ -185,18 +195,26 @@ of the various fields, but this may be vague or incorrect.
 
 ## Utility scripts
 
+### Common configuration
+
 This project contains several scripts. The file named `config.sh` should be sourced
 (bash command `.` or `source`) from all other scripts. It defines the common parameters
 for all virtual machines (including the common parts of the QEMU command), and the local
 ports which are forwarded to the SSH server of the various virtual machines.
 
+### Booting a virtual machine
+
 The virtual machines are booted with the following scripts:
+
 - `boot-loongarch64.sh`
 - `boot-riscv64.sh`
 - `boot-s390x.sh`
 
+### Run a command on a virtual machine
+
 The script `ssh.sh` runs a command on one virtual machine. It first argument must
 be one of `longarch64`, `riscv64`, `s390x`.
+
 ~~~
 $ ./ssh.sh loongarch64 uname -a
 Linux vmloong64 6.12.122+deb13-loong64 #1 SMP Debian 6.12.122-1 (2026-12-15) loongarch64 GNU/Linux
@@ -207,6 +225,7 @@ Linux vms390x 7.0.0-48-generic #48-Ubuntu SMP PREEMPT Wed Dec  2 12:57:19 UTC 20
 ~~~
 
 For convenience, the abbreviations `l`, `r`, `s` can be used.
+
 ~~~
 $ ./ssh.sh l uname -a
 Linux vmloong64 6.12.122+deb13-loong64 #1 SMP Debian 6.12.122-1 (2026-12-15) loongarch64 GNU/Linux
@@ -216,10 +235,15 @@ $ ./ssh.sh s uname -a
 Linux vms390x 7.0.0-48-generic #48-Ubuntu SMP PREEMPT Wed Dec  2 12:57:19 UTC 2026 s390x GNU/Linux
 ~~~
 
-The script `qemu-monitor.sh` is its counterpart to send a command to the QEMU
-monitor of one virtual machine.
+### Run a QEMU monitor command
+
+The script `qemu-monitor.sh` is the counterpart of `ssh.sh` to send a command
+to the QEMU monitor of one virtual machine. The abbreviations `l`, `r`, `s`
+can also be used.
+
 ~~~
 $ ./qemu-monitor.sh longarch64 info jit
+QEMU 11.1.4 monitor - type 'help' for more information
 (qemu) info jit
 Accelerator settings:
 one-insn-per-tb: off
@@ -242,3 +266,16 @@ TLB full flushes    0
 TLB partial flushes 20307
 TLB elided flushes  113725
 ~~~
+
+### Measure a test build on a virtual machine
+
+The script `test-build.sh` runs a test sequence on a virtual machine. It stores
+the results in the subdirectory `results`:
+
+- Cleanup the build directory on the VM.
+- Get a snapshot of `info jit` before the build (output in `results/test-NAME.jit.1.txt`).
+- Build the `libtscore` library on the VM (time output in `results/test-NAME.build.txt`).
+- Get a snapshot of `info jit` after the build (output in `results/test-NAME.jit.2.txt`).
+
+A full log of the build is saved for debug purpose in `results/test-NAME.build.tmp`
+but this file is not saved in the git repository.
