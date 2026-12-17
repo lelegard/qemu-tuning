@@ -7,8 +7,13 @@
   * [Virtual machines](#virtual-machines)
   * [Virtual machines locations](#virtual-machines-locations)
   * [Disabling user-mode ASLR](#disabling-user-mode-aslr)
-* [QEMU Tiny Code Generator (tcg)](#qemu-tiny-code-generator-tcg)
+* [QEMU tiny code generator (tcg)](#qemu-tiny-code-generator-tcg)
 * [Utility scripts](#utility-scripts)
+  * [Common configuration](#common-configuration)
+  * [Booting a virtual machine](#booting-a-virtual-machine)
+  * [Run a command on a virtual machine](#run-a-command-on-a-virtual-machine)
+  * [Run a QEMU monitor command](#run-a-qemu-monitor-command)
+  * [Measure a test build on a virtual machine](#measure-a-test-build-on-a-virtual-machine)
 
 This project contains a few results of QEMU benchmarking and tuning.
 
