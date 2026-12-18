@@ -1,0 +1,23 @@
+QEMU 11.1.4 monitor - type 'help' for more information
+(qemu) i[K[Din[K[D[Dinf[K[D[D[Dinfo[K[D[D[D[Dinfo [K[D[D[D[D[Dinfo j[K[D[D[D[D[D[Dinfo ji[K[D[D[D[D[D[D[Dinfo jit[K
+Accelerator settings:
+one-insn-per-tb: off
+
+Translation buffer state:
+gen code size       549445128/2146369536
+TB count            834455
+TB avg target size  17 max=1674 bytes
+TB avg host size    337 bytes (expansion ratio: 19.4)
+cross page TB count 1898 (0%)
+direct jump count   296234 (35%) (2 jumps=257006 30%)
+TB hash buckets     230533/262144 (87.94% head buckets used)
+TB hash occupancy   48.45% avg chain occ. Histogram: [0,10)%|▄ ▇  █▂▆▁▃|[90,100]%
+TB hash avg chain   1.072 buckets. Histogram: 1|█▁▁▁|4
+
+Statistics:
+TB flush count      16
+TB invalidate count 52501723
+TLB full flushes    0
+TLB partial flushes 4604989
+TLB elided flushes  42479587
+(qemu) 
